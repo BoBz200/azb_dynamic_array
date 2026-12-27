@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "azb_dynamic_array.h"
 
@@ -25,17 +26,30 @@ void* _azb_darray_resize(azb_darray_header* darray_header, int element_size, int
 
     darray_header = tmp;
     darray_header->capacity = new_capacity;
-    return tmp + 1;
+    return darray_header + 1;
 }
 
-void _azb_darray_del(azb_darray_header* header, int index, int element_size, int num_elements) {
-    char* darray = (char*)(header + 1);
-    memmove(darray + (index * element_size), darray + ((index + num_elements) * element_size), element_size * (header->length - index - num_elements));
-    header->length -= num_elements;
+void _azb_darray_shift_left(azb_darray_header* header, int element_size, size_t index, int num_elements) {
+    if ((int)index - num_elements < 0)
+        return;
+
+    if (index < header->length) {
+        char* darray = (char*)(header + 1);
+        memmove(darray + ((index - num_elements) * element_size), darray + (index * element_size), element_size * (header->length - index));
+        header->length -= num_elements;
+    }
+    else {
+        if (index - num_elements <= header->length)
+            header->length = index - num_elements;
+    }
 }
 
-void _azb_darray_insert_shift(azb_darray_header* header, int element_size, int index) {
+// not safe
+void _azb_darray_shift_right(azb_darray_header* header, int element_size, size_t index, int num_elements) {
+    if (header->length + num_elements > header->capacity)
+        return;
+
     char* darray = (char*)(header + 1);
-    memmove(darray + ((index + 1) * element_size), darray + ((index) * element_size), element_size * (header->length - index));
-    header->length += 1;
+    memmove(darray + ((index + num_elements) * element_size), darray + (index * element_size), element_size * (header->length - index));
+    header->length += num_elements;
 }
